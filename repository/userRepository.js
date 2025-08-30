@@ -1,4 +1,3 @@
-// repository/userRepository.js
 const User = require('../models/user');
 const { Vonage } = require('@vonage/server-sdk');
 const jwt = require('jsonwebtoken');
@@ -37,7 +36,7 @@ function formatPhoneNumber(phone) {
 // ======================
 // Registration - Send OTP
 // ======================
-exports.registration_sendOtp = async (body) => {
+const registration_sendOtp = async (body) => {
   try {
     let { phone_number } = body;
     phone_number = formatPhoneNumber(phone_number);
@@ -76,7 +75,7 @@ exports.registration_sendOtp = async (body) => {
 // ======================
 // Registration - Verify OTP
 // ======================
-exports.registration_verifyOtp = async (body) => {
+const registration_verifyOtp = async (body) => {
   try {
     let { phone_number, code } = body;
     phone_number = formatPhoneNumber(phone_number);
@@ -112,7 +111,7 @@ exports.registration_verifyOtp = async (body) => {
 // ======================
 // Login
 // ======================
-exports.user_login = async (body) => {
+const user_login = async (body) => {
   try {
     let { phone_number, password } = body;
     phone_number = formatPhoneNumber(phone_number);
@@ -145,7 +144,7 @@ exports.user_login = async (body) => {
 // ======================
 // Logout
 // ======================
-exports.user_logout = async (token) => {
+const user_logout = async (token) => {
   try {
     const user = await User.findOne({ tokens: token });
 
@@ -165,7 +164,7 @@ exports.user_logout = async (token) => {
 // ======================
 // Resend OTP
 // ======================
-exports.registration_resendOtp = async (body) => {
+const registration_resendOtp = async (body) => {
   try {
     let { phone_number } = body;
     phone_number = formatPhoneNumber(phone_number);
@@ -193,7 +192,7 @@ exports.registration_resendOtp = async (body) => {
 // ======================
 // Forgot Password - Send OTP
 // ======================
-exports.forgotPassword_sendOtp = async (body) => {
+const forgotPassword_sendOtp = async (body) => {
   try {
     let { phone_number } = body;
     phone_number = formatPhoneNumber(phone_number);
@@ -224,7 +223,7 @@ exports.forgotPassword_sendOtp = async (body) => {
 // ======================
 // Forgot Password - Verify OTP
 // ======================
-exports.forgotPassword_verifyOtp = async (body) => {
+const forgotPassword_verifyOtp = async (body) => {
   try {
     let { phone_number, code } = body;
     phone_number = formatPhoneNumber(phone_number);
@@ -252,9 +251,39 @@ exports.forgotPassword_verifyOtp = async (body) => {
 };
 
 // ======================
+// Forgot Password - Resend OTP
+// ======================
+const forgotPassword_resendOtp = async (body) => {
+  try {
+    let { phone_number } = body;
+    phone_number = formatPhoneNumber(phone_number);
+
+    const pending = pendingUsers[phone_number];
+    if (!pending || pending.purpose !== "forgotPassword") {
+      return { status: false, message: "No pending OTP for this number" };
+    }
+
+    const newOtp = Math.floor(1000 + Math.random() * 9000).toString();
+    const text = `Your new password reset OTP is: ${newOtp} (valid for 5 minutes)`;
+
+    await vonage.sms.send({ to: phone_number, from: "VonageAPI", text });
+
+    pending.otp = newOtp;
+    pending.expiresAt = Date.now() + 5 * 60 * 1000;
+
+    console.log(`✅ New forgot password OTP sent to ${phone_number}: ${newOtp}`);
+    return { status: true, message: "New OTP sent successfully" };
+  } catch (err) {
+    console.error("❌ Failed to resend forgot password OTP:", err.message);
+    return { status: false, message: "Failed to resend OTP", error: err.message };
+  }
+};
+
+
+// ======================
 // Forgot Password - Reset Password
 // ======================
-exports.resetPassword = async (body) => {
+const resetPassword = async (body) => {
   try {
     let { phone_number, oldPassword, newPassword, confirmPassword } = body;
     phone_number = formatPhoneNumber(phone_number);
@@ -297,4 +326,107 @@ exports.resetPassword = async (body) => {
     console.error("❌ Password update failed:", err.message);
     return { status: false, message: "Password update failed", error: err.message };
   }
+};
+
+// ======================
+//  Update profile image
+// ======================
+const uploadeProfileImage = async (userId, imageUrl) => {
+  return await User.findByIdAndUpdate(
+    userId,
+    { profileImage: imageUrl },
+    { new: true }
+  );
+};
+
+
+const updateProfileImage = async (userId, imageUrl) => {
+  try {
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { profileImage: imageUrl },  // only update profileImage field
+      { new: true }                // return the updated document
+    );
+    return updatedUser;
+  } catch (error) {
+    throw new Error("Error updating profile image: " + error.message);
+  }
+};
+
+const getAllUsers = async () => {
+  return await User.find({});
+};
+
+const getUserById = async (userId) => {
+  return await User.findById(userId);
+};
+
+const updateUserProfile = async (userId, updateData) => {
+  return await User.findByIdAndUpdate(
+    userId,
+    { $set: updateData },
+    { new: true, runValidators: true }
+  );
+};
+
+// upload multiple documents
+const addDocuments = async (userId, docs) => {
+  return await User.findByIdAndUpdate(
+    userId,
+    { $push: { documents: { $each: docs } } },
+    { new: true }
+  );
+};
+
+// Remove a document
+const deleteDocument = async (userId, docId) => {
+  return await User.findByIdAndUpdate(
+    userId,
+    { $pull: { documents: { _id: docId } } },
+    { new: true }
+  );
+};
+
+// Update (replace) a document
+const updateDocument = async (userId, docId, file) => {
+  return await User.findOneAndUpdate(
+    { _id: userId, "documents._id": docId },
+    { $set: { "documents.$.fileUrl": file.path } },
+    { new: true }
+  );
+};
+
+
+
+// Get all documents for a user
+const getUserDocuments = async (userId) => {
+  const user = await User.findById(userId).select("documents");
+  return user ? user.documents : [];
+};
+
+
+
+
+// ======================
+// EXPORT ALL FUNCTIONS
+// ======================
+module.exports = {
+  registration_sendOtp,
+  registration_verifyOtp,
+  user_login,
+  user_logout,
+  registration_resendOtp,
+  forgotPassword_sendOtp,
+  forgotPassword_resendOtp,
+  forgotPassword_verifyOtp,
+  resetPassword,
+  uploadeProfileImage,
+  updateProfileImage,
+  getAllUsers,
+  getUserById,
+  updateUserProfile,
+  addDocuments,
+  updateDocument,
+  deleteDocument,
+  getUserDocuments,
 };

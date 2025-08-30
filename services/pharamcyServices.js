@@ -8,6 +8,7 @@ exports.registerBrand = async (body) => {
   return await pharmacyRepository.registerBrand(body);
 };
 exports.registerTablet = async (body) => {
+  
   return await pharmacyRepository.registerTablet(body);
 };
 

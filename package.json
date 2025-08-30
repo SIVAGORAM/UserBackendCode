@@ -9,9 +9,10 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@vonage/server-sdk": "^3.22.4",
+    "@vonage/server-sdk": "^3.24.1",
     "aadhaar-validator": "^1.1.0",
     "body-parser": "^2.2.0",
+    "cloudinary": "^1.41.3",
     "cors": "^2.8.5",
     "date-time": "^4.0.0",
     "dotenv": "^17.2.1",
@@ -19,7 +20,11 @@
     "express.js": "^1.0.0",
     "mongoos": "^0.0.1-security",
     "mongoose": "^8.17.1",
+    "multer": "^2.0.2",
+    "multer-storage-cloudinary": "^4.0.0",
     "nodemon": "^3.1.10",
+    "package-name": "^0.1.0",
+    "punycode": "^2.3.1",
     "uuid": "^11.1.0"
   }
 }

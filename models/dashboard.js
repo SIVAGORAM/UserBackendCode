@@ -5,7 +5,7 @@ const DashboardSchema = new mongoose.Schema({
   phone_number: { type: String, required: true, unique: true },
   full_name: { type: String, required: true },
 
-  // Health stats
+  // Health status fields
   heart_rate: { type: Number, default: 0 },
   blood_pressure: { type: String, default: "0/0" },
   most_activities: { type: Number, default: 0 },
@@ -28,6 +28,9 @@ const DashboardSchema = new mongoose.Schema({
   },
 
   createdAt: { type: Date, default: Date.now }
+
 });
+
+
 
 module.exports = mongoose.model('Dashboard', DashboardSchema);
